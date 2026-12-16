@@ -352,11 +352,15 @@ const SCHEMA = [
  { id:'family', n:'2', title:'Family', ua:'Screen 2 · Personal family information',
    intro:'Spouses, children and siblings. The <b>family circulars</b> of 1898 and 1915 and the widow\'s declaration are the best sources. Children matter for the intergenerational outcomes, so enter every child, even as (CHILD) or (DEAD CHILD) placeholders.',
    groups:[
+    {id:'nomarr', title:'Never married', hint:'Tick only when the file says so. Leave it blank when the file simply does not mention a marriage: blank means "not found", not "none". Give the Fold3 page that says so in Source.', fields:[
+      X('stated','File states he never married',{tag:'project',help:'Tick when a document in the file says the sailor never married (e.g. a declaration or deposition stating he was never married, or a claim by parents that names no widow). Do not tick just because no wife is mentioned. Give the Fold3 page in Source.'}) ]},
     {id:'spouses', title:'Spouses', repeat:true, sortBy:'m_date', hint:'Old limit was 3; enter all. Discrepant info for the same marriage goes in Remarks, not a new row.', fields:[
       NM('name','Name (MARRIED LAST, FIRST (NEE MAIDEN))',44,{ua:'wifname1'}), D('b_date','Born',{ua:'wb_date1',uaq:'wb_dtqc1',min:1790,max:1910}), D('d_date','Died',{ua:'wd_date1',uaq:'wd_dtqc1',min:1825,max:2000}), BR,
       D('m_date','Married',{ua:'wm_date1',uaq:'wm_dtqc1',min:1820,max:1950}), T('m_place','Marriage place',20,{ua:'wm_plac1'}), ...PLACE('m_',['wm_city1','wm_cnty1','wm_stat1','wm_plqc1']), BR,
       NM('officiator','Officiator',36,{ua:'wm_ofct1',hide:true}), C('divsep','Divorced or separated','DS',{ua:'wm_dors1'}), D('ds_date','Date',{ua:'wm_dsdt1',uaq:'wm_dsqc1',min:1825,max:1975}), BR,
       T('religion','Religion',30,{ua:'religon1'}), Q('religion_q',{ua:'rlgnqc1'}), T('source','Best source',26,{ua:'rlgnsrc1',hide:true}), IMG ]},
+    {id:'nochild', title:'No children', hint:'Tick only when the file says so. Leave it blank when the file simply does not mention any children: blank means "not found", not "none". Give the Fold3 page that says so in Source.', fields:[
+      X('stated','File states he had no children',{tag:'project',help:'Tick when a document in the file says the sailor had no children (e.g. a widow\'s declaration or family circular answering "no children"). Do not tick just because no children are mentioned. Give the Fold3 page in Source.'}) ]},
     {id:'children', title:'Children', repeat:true, sortBy:'b_date', hint:'Old limit was 15; enter all. Don\'t repeat the surname, but record married daughters\' surnames.', fields:[
       NM('name','Name',36,{ua:'chname01'}), C('sex','Sex','MF',{ua:'c_sex01'}), C('ld','Living or dead','LD',{ua:'c_lord01'}), D('ld_date','As of',{ua:'c_lddt01',uaq:'c_ldqc01',min:1840,max:1950}), BR,
       D('b_date','Born',{ua:'cb_dt01',uaq:'cb_dqc01',min:1840,max:1935}), ...PLACE('b_',['cb_cty01','cb_cnt01','cb_st01','cb_pqc01']), BR,
@@ -437,7 +441,7 @@ const SCHEMA = [
       C('signs','Signs','SIGNS',{tag:'project',help:'Did the deponent sign their name or make their mark? For family members (widow, children) this is a literacy measure for the household.'}),
       D('date','Date',{ua:'afdvdt#',min:1860,max:1950}), BR,
       C('t1','Type','INFOTYPE',{ua:'info1t#'}), C('t2','Type 2','INFOTYPE',{ua:'info2t#'}),
-      C('period','Period','PERIOD',{ua:'infotm#'}), D('info_date','Info date',{ua:'infodt#',min:1800,max:1950}), BR,
+      C('period','Period (tick all that apply)','PERIOD',{ua:'infotm#',multi:true,help:'The time period(s) the testimony is about: before, during and/or after the war. Tick every one that applies. Saved as one value, e.g. "Before the war; After the war".'}), D('info_date','Info date',{ua:'infodt#',min:1800,max:1950}), BR,
       AR('desc','Pertinent testimony (original wording)',{ua:'afdesc#'}) ]}
    ]},
  { id:'aff', n:'7', hide:true, title:'Affidavits', ua:'Screen 8 · Affidavits',

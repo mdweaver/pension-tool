@@ -146,6 +146,26 @@ const ok = (cond, msg) => { results.push((cond ? '  ok   ' : '  FAIL ') + msg); 
     const saved = await page.evaluate(() => cur.deps.depo[0].file);
     ok(after === before + 1 && opts.length >= 3 && opts.includes('Application number 000001') && opts.includes('Certificate number 000002') && saved === opts[2], 'immigration can have several rows and depositions pick a file from File & tracking');
   });
+  await step('a deposition can cover several periods (tick all that apply)', async () => {
+    const box = v => `[data-path="deps.depo.0.period"][data-multi="${v}"]`;
+    for (const v of ['Before the war', 'During the war', 'After the war']) await page.uncheck(box(v));
+    await page.check(box('After the war')); await page.check(box('Before the war'));
+    const two = await page.evaluate(() => cur.deps.depo[0].period);
+    await page.uncheck(box('After the war'));
+    const one = await page.evaluate(() => cur.deps.depo[0].period);
+    const legacy = await page.evaluate(() => { const r = upgrade({ deps: { depo: [{ period: 'W' }] } }); const n = normalizeRecord({ deps: { depo: [{ period: 'after the war; Before the war; Before the war' }] } }); return [r.deps.depo[0].period, n.deps.depo[0].period]; });
+    ok(two === 'Before the war; After the war' && one === 'Before the war' && legacy[0] === 'During the war' && legacy[1] === 'Before the war; After the war', 'a deposition can cover several periods (tick all that apply)');
+  });
+  await step('"never married" and "no children" need a source and must agree with the lists', async () => {
+    await page.click('nav [data-sec="family"]');
+    await page.check('[data-path="family.nochild.stated"]');
+    await page.check('[data-path="family.nomarr.stated"]');
+    const msgs = await page.evaluate(() => allChecks(cur).filter(c => c.sec === 'family').map(c => c.msg));
+    await page.fill('[data-path="family.nochild.src"]', 'https://www.fold3.com/image/123/page-4'); await page.dispatchEvent('[data-path="family.nochild.src"]', 'input');
+    const after = await page.evaluate(() => allChecks(cur).filter(c => c.path === 'family.nochild.src').length);
+    await page.uncheck('[data-path="family.nochild.stated"]'); await page.uncheck('[data-path="family.nomarr.stated"]');
+    ok(msgs.some(m => /no children, but children are entered/.test(m)) && msgs.some(m => /never married, but spouses are entered/.test(m)) && msgs.some(m => /Fold3 page that says he had no children/.test(m)) && after === 0, '"never married" and "no children" need a source and must agree with the lists');
+  });
   await step('old codes are fixed when saving even with the cursor still in the box; built-in words are not list entries', async () => {
     await page.click('nav [data-sec="personal"]');
     const sel = '[data-path="personal.death.state"]';

@@ -750,6 +750,34 @@
     }
    },
    "family": {
+    "nomarr": {
+     "repeat": false,
+     "fields": {
+      "stated": {
+       "type": "x"
+      },
+      "src": {
+       "type": "url"
+      },
+      "src_note": {
+       "type": "text"
+      },
+      "srcs": {
+       "type": "sub",
+       "fields": {
+        "field": {
+         "type": "text"
+        },
+        "url": {
+         "type": "url"
+        },
+        "note": {
+         "type": "text"
+        }
+       }
+      }
+     }
+    },
     "spouses": {
      "repeat": true,
      "fields": {
@@ -814,6 +842,34 @@
       },
       "img": {
        "type": "text"
+      },
+      "src": {
+       "type": "url"
+      },
+      "src_note": {
+       "type": "text"
+      },
+      "srcs": {
+       "type": "sub",
+       "fields": {
+        "field": {
+         "type": "text"
+        },
+        "url": {
+         "type": "url"
+        },
+        "note": {
+         "type": "text"
+        }
+       }
+      }
+     }
+    },
+    "nochild": {
+     "repeat": false,
+     "fields": {
+      "stated": {
+       "type": "x"
       },
       "src": {
        "type": "url"

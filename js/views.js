@@ -176,7 +176,7 @@ function customValues(recs){
     const label=(r.meta&&r.meta.file&&r.meta.file.sailor_id) || ((r.personal&&r.personal.names&&r.personal.names[0]||{}).name) || r._uid;
     const seen=(f,v)=>{ if (typeof v!=='string') return; const t=v.trim(); if (!t || t in CODES[f.list]) return;
       const key=f.list+'\u0000'+t.toLowerCase(); const e=tally.get(key)||{list:f.list,value:t,n:0,recs:new Map(),forms:new Set()}; e.n++; e.recs.set(r._uid,label); e.forms.add(t); tally.set(key,e); };
-    const walk=(fields,obj)=>{ for (const f of fields){ if (f.t==='sub'){ (obj[f.k]||[]).forEach(x=>x&&walk(f.fields,x)); continue; } if (f.t==='code' && f.list!=='QC' && !f.hide) seen(f,obj[f.k]); } };
+    const walk=(fields,obj)=>{ for (const f of fields){ if (f.t==='sub'){ (obj[f.k]||[]).forEach(x=>x&&walk(f.fields,x)); continue; } if (f.t==='code' && f.list!=='QC' && !f.hide) (f.multi ? multiParts(obj[f.k]) : [obj[f.k]]).forEach(v=>seen(f,v)); } };
     for (const s of SCHEMA) if (!s.hide) for (const g of s.groups){ if (g.hide) continue; const v=r[s.id]&&r[s.id][g.id]; if (!v) continue; if (g.repeat){ if (Array.isArray(v)) v.forEach(x=>x&&walk(g.fields,x)); } else walk(g.fields,v); }
   }
   return [...tally.values()].sort((a,b)=>a.list.localeCompare(b.list)||b.n-a.n);

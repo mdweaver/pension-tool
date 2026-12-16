@@ -41,6 +41,15 @@ function legacyToText(r){
     if (g.repeat){ if (Array.isArray(v)) v.forEach(row=>row&&typeof row==='object'&&fix(g.fields,row)); } else fix(g.fields,v); }
   return r;
 }
+/* A field with multi:true holds several list entries in one value, joined with "; " ("Before the war; After the war").
+   multiJoin puts list entries in the list's order, drops repeats, and keeps any typed extra at the end. */
+const multiParts = v => String(v||'').split(';').map(s=>s.trim()).filter(Boolean);
+function multiJoin(f, parts){
+  const L=Object.keys(CODES[f.list]), seen=new Set(), out=[];
+  for (const p of parts){ const k=p.toLowerCase(); if (!seen.has(k)){ seen.add(k); out.push(p); } }
+  const pos=p=>{ const i=L.indexOf(p); return i<0 ? L.length : i; };
+  return out.sort((a,b)=>pos(a)-pos(b)).join('; ');
+}
 /* Match a typed value to the list's own spelling ignoring case, and read an old short code ("M", "VA") as its
    description. Anything else is returned as typed (a custom value). */
 function normCode(f, v){
@@ -56,7 +65,7 @@ function normalizeRecord(r){
     for (const f of fields){
       if (f.t==='sub'){ if (Array.isArray(obj[f.k])) obj[f.k].forEach(x=>x&&typeof x==='object'&&fix(f.fields,x)); continue; }
       if (f.t!=='code' || f.list==='QC' || typeof obj[f.k]!=='string') continue;
-      const v=normCode(f,obj[f.k]);
+      const v=f.multi ? multiJoin(f, multiParts(obj[f.k]).map(p=>normCode(f,p))) : normCode(f,obj[f.k]);
       if (v!==obj[f.k]){ obj[f.k]=v; if (f.cty && US_STATES.has(v) && !String(obj[f.cty]||'').trim()) obj[f.cty]=COUNTRY_US; }
     }
   };
