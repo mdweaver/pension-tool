@@ -25,6 +25,10 @@ function checkField(f, v, row){
     return null;
   }
   if (v==null || String(v).trim()==='') return (f.req ? {lvl:'err', msg:f.l+' is required.'} : null);
+  if (f.t==='code' && f.multi){
+    const odd=multiParts(v).filter(p=>!(p in CODES[f.list]));
+    return odd.length ? {lvl:'note', msg:`"${odd.join('", "')}" ${odd.length>1?'are':'is'} not in the list, so ${odd.length>1?'they are':'it is'} saved as typed.`} : null;
+  }
   if (f.t==='appref' && !appRefs().includes(v)) return {lvl:'warn', msg:`"${v}" is not listed in File & tracking any more. Pick a file from the list, or add it there.`};
   if (f.t==='code' && f.list==='QC' && !(v in CODES.QC)) return {lvl:'warn', msg:`"${v}" is not a listed quality code.`};
   if (f.t==='code' && f.list!=='QC' && !(String(v).trim() in CODES[f.list])) return {lvl:'note', msg:`"${v}" is not in the list, so it is saved as typed. Use this for a value the list lacks; the PIs can add common ones to the list.`};
@@ -44,6 +48,14 @@ function allChecks(r){
   }
   if (isBlank(r.personal.names)) out.push({lvl:'err', msg:'Enter the sailor\'s name.', path:'personal.names.0.name', sec:'personal', where:'Names'});
   if (r.meta.appfiles.every(row=>!String(row.number||'').trim())) out.push({lvl:'warn', msg:'No application or certificate number yet. It is needed to re-request the file.', path:'meta.appfiles.0.number', sec:'meta', where:'Applications & certificates'});
+  // "never married" / "no children" must agree with the lists below them, and need the page that says so
+  const hasSrc=b=>String(b.src||'').trim() || (b.srcs||[]).some(e=>String(e.url||'').trim());
+  for (const [blk,list,what] of [['nomarr','spouses','he never married'],['nochild','children','he had no children']]){
+    const b=r.family[blk]; if (!b || b.stated!=='X') continue;
+    const title=secById('family').groups.find(g=>g.id===blk).title;
+    if (!isBlank(r.family[list])) out.push({lvl:'warn', msg:`You ticked that ${what}, but ${list} are entered. Untick it or remove them.`, path:`family.${blk}.stated`, sec:'family', where:title});
+    if (!hasSrc(b)) out.push({lvl:'warn', msg:`Add the Fold3 page that says ${what}.`, path:`family.${blk}.src`, sec:'family', where:title});
+  }
   if (isBlank(r.socio.finance)) out.push({lvl:'warn', msg:'Poverty/Dependency should always have a row (UNKNOWN is fine).', path:'socio.finance.0.state', sec:'socio', where:'Poverty/Dependency'});
   return out;
 }
@@ -144,6 +156,12 @@ function fieldHTML0(f, val, path, row){
     const none = L.length ? '' : '<span class="fnote">Enter the application / certificate numbers in File &amp; tracking first.</span>';
     return `<div class="f">${lab}<select class="in${cls}" ${da} style="--w:${Math.max(f.w||30, ...L.map(x=>x.length))}"><option value=""></option>${L.map(x=>`<option value="${esc(x)}"${x===val?' selected':''}>${esc(x)}</option>`).join('')}${odd}</select>${none}</div>`;
   }
+  if (f.t==='code' && f.multi){ // tick all that apply; a typed value outside the list is shown as its own ticked box so it is not lost
+    const L=Object.keys(CODES[f.list]), have=multiParts(val), extra=have.filter(p=>!L.includes(p));
+    const box=(o,first,odd)=>`<label class="mopt"><input type="checkbox" data-path="${path}" data-multi="${esc(o)}"${first?` id="${id}"`:''}${have.includes(o)?' checked':''}>${esc(o)}${odd?' <span class="fnote">(not in list)</span>':''}</label>`;
+    const slab=lab.replace(`<label for="${id}"`,'<span class="lab"').replace('</label>','</span>');
+    return `<div class="f">${slab}<div class="multi${cls}" role="group" aria-label="${esc(f.l)}">${L.map((o,i)=>box(o,i===0,false)).join('')}${extra.map(o=>box(o,false,true)).join('')}</div></div>`;
+  }
   if (f.t==='code' && f.sel){
     const L=CODES[f.list]; const odd = val && !(val in L) ? `<option value="${esc(val)}" selected>${esc(val)} (not in list)</option>` : '';
     return `<div class="f">${lab}<select class="in${cls}" ${da} style="--w:${Math.max(...Object.values(L).map(x=>x.length))}"><option value=""></option>${Object.entries(L).map(([k,m])=>`<option value="${esc(k)}"${k===val?' selected':''}>${esc(m)}</option>`).join('')}${odd}</select></div>`;
@@ -204,7 +222,7 @@ function renderGuide(f, path){
     if (f.cty) h+=`<p>Choosing a US state fills Country with United States.</p>`;
     if (help) h+=`<p>${esc(help)}</p>`;
     if (f.t==='code' && f.list==='QC'){ const L=CODES[f.list]; h+=`<div class="ctabwrap"><table class="ctab">${Object.entries(L).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table></div>`; }
-    else if (f.t==='code'){ h+=`<p>Choose from the list or type another value (it is saved as typed). Typing an old short code, such as <b>M</b>, turns into the full text when you leave the box.</p><div class="ctabwrap"><table class="ctab">${Object.values(CODES[f.list]).map(v=>`<tr><td class="full">${esc(v)}</td></tr>`).join('')}</table></div>`; }
+    else if (f.t==='code'){ h+= f.multi ? `<p>Tick every one that applies. They are saved together in one value, separated by <b>; </b>.</p>` : `<p>Choose from the list or type another value (it is saved as typed). Typing an old short code, such as <b>M</b>, turns into the full text when you leave the box.</p>`; h+=`<div class="ctabwrap"><table class="ctab">${Object.values(CODES[f.list]).map(v=>`<tr><td class="full">${esc(v)}</td></tr>`).join('')}</table></div>`; }
     if (f.t==='date' && f.q) h+=`<div class="src">Quality codes: ${Object.entries(CODES.QC).map(([k,v])=>`<b>${k}</b> ${esc(v)}`).join(' · ')}</div>`;
     h+='</div>';
   } else {

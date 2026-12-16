@@ -107,6 +107,10 @@ textarea.in { width: 100%; min-height: 64px; resize: vertical; font-family: var(
 .in:focus { background: var(--surface); border-color: var(--accent); outline: none; box-shadow: 0 0 0 2px var(--accent-soft); }
 .in.bad { border-color: var(--err); background: var(--err-soft); }
 .in.warn { border-color: var(--warn); background: var(--warn-soft); }
+.multi { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; min-height: 29px; padding: 2px 4px; border-radius: 5px; }
+.multi.custom { background: var(--sunk); }
+.mopt { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; white-space: nowrap; cursor: pointer; }
+.mopt input { width: 15px; height: 15px; accent-color: var(--accent); margin: 0; }
 .dq { display: flex; gap: 4px; flex-wrap: wrap; }
 .dq .q { width: calc(7ch + 14px); text-align: center; padding-inline: 2px; }
 .dq .q::placeholder { font-size: 11px; }

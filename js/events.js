@@ -4,7 +4,8 @@ function onInput(e){
   if (el.id==='listq'){ listQ=el.value; const pos=el.selectionStart; renderRecords(); const n=$('#listq'); n.focus(); try{n.setSelectionRange(pos,pos);}catch(_){} return; }
   const path=el.dataset.path; if (!path||!cur) return;
   const f=fieldForPath(path); let v; const oldVal=getPath(cur,path);
-  if (el.type==='checkbox') v = el.checked?'X':'';
+  if (el.dataset.multi!==undefined) v = multiJoin(f, [...document.querySelectorAll(`input[data-path="${path}"][data-multi]`)].filter(b=>b.checked).map(b=>b.dataset.multi));
+  else if (el.type==='checkbox') v = el.checked?'X':'';
   else if (f && f.t==='date' && el.dataset.dpart){
     const part=el.dataset.dpart, len=part==='y'?4:2;
     const raw=el.value.replace(/\?/g,'-').replace(/[^\d-]/g,'').slice(0,len);
